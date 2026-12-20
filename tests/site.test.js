@@ -185,3 +185,55 @@ test('tiktok failed status', async () => {
     assertEqual(err.message, 'Video too short');
   });
 });
+
+/* ---------------- Final review fixes ---------------- */
+
+test('retry uses the published blob', async () => {
+  const log = {};
+  const blobA = blobOf('r1');
+  let fail = true;
+  let seen = null;
+  const jobs = {
+    youtube: fakeJob(log, 'youtube'),
+    tiktok: (b) => { log.tiktok = (log.tiktok || 0) + 1; seen = b; return fail ? Promise.reject(new Error('x')) : Promise.resolve({ url: 'https://www.tiktok.com/@x/video/1' }); }
+  };
+  await TRV.publisher.run(blobA, ['youtube', 'tiktok'], jobs, () => {});
+  fail = false;
+  const r = await TRV.publisher.retry(jobs, () => {});
+  assertEqual([log.youtube, log.tiktok], [1, 2]);
+  assert(seen === blobA, 'retry sends the blob that was published');
+  assertEqual(r.tiktok.state, 'done');
+});
+
+test('retry while running is busy', async () => {
+  const log = {};
+  const first = TRV.publisher.run(blobOf('r2'), ['youtube'], { youtube: fakeJob(log, 'youtube') }, () => {});
+  let err = null;
+  try { await TRV.publisher.retry({ youtube: fakeJob(log, 'youtube') }, () => {}); } catch (e) { err = e; }
+  await first;
+  assert(err && err.code === 'busy', 'retry rejects busy');
+  assertEqual(log.youtube, 1);
+});
+
+test('tiktok poll error keeps waiting', async () => {
+  await withTikTok({ create: { postId: 'p3', status: 'pending', url: null }, get: null }, async () => {
+    TRV.publishApi.tiktokGetPost = async () => { const e = new Error('blip'); e.code = 'unreachable'; throw e; };
+    const r = await TRV.tiktok.upload(blobOf('t3'), TT_META, () => {});
+    assertEqual(r, { postId: 'p3', url: null, pending: true });
+  });
+});
+
+test('tiktok cancelled status fails', async () => {
+  await withTikTok({ create: { postId: 'p4', status: 'pending', url: null }, get: { status: 'cancelled', url: null, error: null } }, async () => {
+    let err = null;
+    try { await TRV.tiktok.upload(blobOf('t4'), TT_META, () => {}); } catch (e) { err = e; }
+    assert(err, 'cancelled is final');
+  });
+});
+
+test('only https links', async () => {
+  assertEqual(TRV.publishApi.safeLink('javascript:alert(1)'), null);
+  assertEqual(TRV.publishApi.safeLink('http://example.com/x'), null);
+  assertEqual(TRV.publishApi.safeLink(' https://www.youtube.com/watch?v=abc '), 'https://www.youtube.com/watch?v=abc');
+  assertEqual(TRV.publishApi.safeLink(null), null);
+});

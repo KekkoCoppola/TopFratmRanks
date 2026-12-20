@@ -65,7 +65,15 @@
     });
   }
 
+  // Links from YouTube/Zernio go into the page: only plain https ones, never
+  // javascript: or other schemes (the publish key sits in this origin's storage).
+  function safeLink(url) {
+    var s = String(url || '').trim();
+    return /^https:\/\/[^\s]+$/i.test(s) ? s : null;
+  }
+
   TRV.publishApi = {
+    safeLink: safeLink,
     getKey: getKey,
     setKey: setKey,
     isConfigured: isConfigured,

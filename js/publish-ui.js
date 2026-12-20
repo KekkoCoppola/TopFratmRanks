@@ -121,12 +121,16 @@
     }).then(renderStatus);
   }
 
-  keyInput.addEventListener('input', function () {
+  // 'change' too: scripted fills (agents) may fire only one of the two
+  function onKeyEdit() {
+    if (keyInput.value.trim() === TRV.publishApi.getKey()) return;
     TRV.publishApi.setKey(keyInput.value);
     updatePublishButton();
     clearTimeout(statusTimer);
     statusTimer = setTimeout(refreshStatus, 600);
-  });
+  }
+  keyInput.addEventListener('input', onKeyEdit);
+  keyInput.addEventListener('change', onKeyEdit);
 
   // Coming back from the Google tab: show the new connection
   window.addEventListener('focus', function () {
@@ -171,20 +175,21 @@
       var line = document.createElement('p');
       line.className = 'ss-note' + (r.state === 'failed' ? ' ss-note--error' : '');
       line.textContent = lineText(target, r);
-      if (r.state === 'done' && r.url) {
-        line.appendChild(document.createTextNode(' · '));
+      var url = r.state === 'done' ? TRV.publishApi.safeLink(r.url) : null;
+      if (url) {
+        // the address itself is the link text: an agent reading the page gets it
+        line.appendChild(document.createTextNode(': '));
         var a = document.createElement('a');
         a.className = 'ss-link';
-        a.href = r.url;
+        a.href = url;
         a.target = '_blank';
         a.rel = 'noopener';
-        a.textContent = t('openLink');
+        a.textContent = url;
         line.appendChild(a);
       }
       resultBox.appendChild(line);
     });
-    var exp = TRV.lastExport;
-    retryBtn.hidden = publishing || !exp || TRV.publisher.failedTargets(exp.blob).length === 0;
+    retryBtn.hidden = publishing || generating || TRV.publisher.failedTargets().length === 0;
   }
 
   /* ---------- publish ---------- */
@@ -226,27 +231,40 @@
     };
   }
 
-  // Sends blob to the chosen platforms; platforms already done for it are skipped.
-  function send(blob) {
-    var list = targets();
+  function onUpdate(target, r) {
+    results[target] = r;
+    renderResults();
+  }
+
+  // Runs one publish (start() -> publisher promise). If another run is already
+  // going (busy), nothing changes here: that run owns the lines and the flags.
+  function track(start, waitingFor) {
+    if (publishing) return Promise.resolve();
     publishing = true;
-    results = {};
-    list.forEach(function (target) { results[target] = { state: 'waiting' }; });
+    waitingFor.forEach(function (target) {
+      if (!results[target] || results[target].state !== 'done') results[target] = { state: 'waiting' };
+    });
     renderResults();
     updatePublishButton();
-    return TRV.publisher.run(blob, list, jobs(), function (target, r) {
-      results[target] = r;
-      renderResults();
-    }).then(function (out) {
-      results = out;
+    return start().then(function (out) {
+      Object.keys(out).forEach(function (k) { results[k] = out[k]; });
+      return true;
     }, function (err) {
-      if (!err || err.code !== 'busy') throw err;
-      // a run is already going: its lines stay
-    }).then(function () {
+      if (err && err.code === 'busy') return false;
+      console.error(err);
+      return true;
+    }).then(function (mine) {
+      if (!mine) return;
       publishing = false;
       renderResults();
       updatePublishButton();
     });
+  }
+
+  // Sends blob to the chosen platforms; platforms already done for it are skipped.
+  function send(blob) {
+    var list = targets();
+    return track(function () { return TRV.publisher.run(blob, list, jobs(), onUpdate); }, list);
   }
 
   // Publish always renders the current ranking: a video generated before later
@@ -262,13 +280,16 @@
       return send(TRV.lastExport.blob);
     }, function () {
       generating = false;
+      renderResults();
       updatePublishButton(); // failure is already shown in the Generate progress area
     });
   });
 
+  // Retry re-sends the video that was published (not a newer one from Generate)
+  // to the platforms that failed.
   retryBtn.addEventListener('click', function () {
-    if (publishing || !TRV.lastExport) return;
-    send(TRV.lastExport.blob);
+    if (publishing || generating) return;
+    track(function () { return TRV.publisher.retry(jobs(), onUpdate); }, TRV.publisher.failedTargets());
   });
 
   /* ---------- wiring ---------- */

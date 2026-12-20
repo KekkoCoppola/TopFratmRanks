@@ -80,11 +80,28 @@ per te con la sua app approvata.
 
 - Metti la chiave in una **variabile d'ambiente** dell'ambiente cloud (per esempio `TRV_PUBLISH_KEY`), mai nel
   prompt.
-- Sequenza: apri l'editor → importa le clip da link → compila titolo e didascalia → incolla la chiave in
-  `#pub-key` → spunta `#tt-consent` → clicca **Pubblica** (`#btn-publish`) → leggi l'esito in `#publish-result`
-  (una riga per piattaforma, con il link quando c'è). Se una piattaforma fallisce, `#btn-publish-retry` riprova
-  solo quella.
+- **La chiave non deve mai comparire nel testo dell'agente**: niente `echo` della variabile, niente valore scritto
+  a mano in uno strumento del browser. Va passata dalla variabile al campo dentro uno script, per esempio con
+  Playwright:
+
+  ```js
+  await page.fill('#pub-key', process.env.TRV_PUBLISH_KEY);
+  ```
+
+  oppure, prima di aprire la pagina, salvandola nella memoria del sito:
+
+  ```js
+  await page.addInitScript(k => localStorage.setItem('trv_publish_key', k), process.env.TRV_PUBLISH_KEY);
+  ```
+
+  Se lo script imposta `value` a mano, deve poi lanciare l'evento `input` (o `change`) sul campo.
+- Sequenza: apri l'editor → importa le clip da link → compila titolo e didascalia → chiave come sopra → spunta
+  `#tt-consent` → clicca **Pubblica** (`#btn-publish`) → leggi l'esito in `#publish-result` (una riga per
+  piattaforma, con l'indirizzo del video quando c'è). Se una piattaforma fallisce, `#btn-publish-retry` reinvia lo
+  stesso video solo a quella.
 - Pubblica non scarica mai il file. Il bottone Genera invece lo scarica ancora.
+- Nel browser dell'agente il video può uscire in WebM (registrazione in tempo reale) invece che MP4: prova almeno
+  una volta TikTok in **Bozza** con quel browser.
 
 ## 6. Revoca
 

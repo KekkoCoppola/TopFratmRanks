@@ -62,13 +62,22 @@
     });
   }
 
+  // failedTargets(blob?) — without blob: the video of the last run
   function failedTargets(blob) {
-    if (blob !== lastBlob) return [];
+    if (blob !== undefined && blob !== lastBlob) return [];
     return ORDER.filter(function (t) { return results[t] && results[t].state === 'failed'; });
+  }
+
+  // Re-sends the video of the last run to the platforms that failed, whatever
+  // was generated since: a newer video must not reach only some platforms.
+  function retry(jobs, onUpdate) {
+    if (!lastBlob) return Promise.resolve({});
+    return run(lastBlob, failedTargets(), jobs, onUpdate);
   }
 
   TRV.publisher = {
     run: run,
+    retry: retry,
     isRunning: function () { return running; },
     failedTargets: failedTargets
   };

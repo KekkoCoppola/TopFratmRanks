@@ -30,14 +30,18 @@
     return new Promise(function (resolve) { setTimeout(resolve, ms); });
   }
 
-  // Polls the post until it has a link, fails, or the wait runs out.
+  var FINAL_FAILURES = ['failed', 'cancelled'];
+
+  // Polls the post until it has a link, fails, or the wait runs out. The post
+  // already exists here: a poll that errors (network, Zernio busy) is not a
+  // failure, or Retry would create a second post. It just keeps waiting.
   function poll(postId, started) {
     var api = TRV.tiktok;
     return wait(api._pollMs).then(function () {
-      return TRV.publishApi.tiktokGetPost(postId);
+      return TRV.publishApi.tiktokGetPost(postId).then(null, function () { return null; });
     }).then(function (s) {
-      if (s.status === 'failed') throw new Error(s.error || TRV.t('statusFailed'));
-      if (s.url) return { postId: postId, url: s.url, pending: false };
+      if (s && FINAL_FAILURES.indexOf(s.status) >= 0) throw new Error(s.error || TRV.t('statusFailed'));
+      if (s && s.url) return { postId: postId, url: s.url, pending: false };
       if (Date.now() - started + api._pollMs > api._pollMaxMs) return { postId: postId, url: null, pending: true };
       return poll(postId, started);
     });

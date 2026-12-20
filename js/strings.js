@@ -84,7 +84,6 @@
     notConfigured: { it: 'non configurato', en: 'not set up' },
     statusWaiting: { it: '{p}: in attesa', en: '{p}: waiting' },
     statusFailedTarget: { it: '{p}: non riuscito. {m}', en: '{p}: failed. {m}' },
-    openLink: { it: 'apri', en: 'open' },
 
     /* state.js */
     errNoVideoTrack: { it: 'Questo file non ha una traccia video leggibile.', en: 'This file has no readable video track.' },
