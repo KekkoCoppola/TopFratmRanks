@@ -131,6 +131,16 @@
     errUpstream: { it: 'Il servizio ha rifiutato la richiesta: {m}', en: 'The service refused the request: {m}' },
     errTooLarge: { it: 'Video troppo grande per l\'invio.', en: 'Video too large to send.' },
 
+    /* tiktok.js, publisher.js */
+    statusTikTokSending: { it: 'Invio a TikTok…', en: 'Sending to TikTok…' },
+    statusUploadingPct: { it: '{p}: caricamento {n}%', en: '{p}: uploading {n}%' },
+    statusPublished: { it: '{p}: pubblicato', en: '{p}: published' },
+    statusTikTokPending: {
+      it: 'TikTok: inviato, in pubblicazione (il link può arrivare più tardi)',
+      en: 'TikTok: sent, publishing (the link may come later)'
+    },
+    statusFailed: { it: 'Pubblicazione non riuscita.', en: 'Publishing failed.' },
+
     /* youtube.js */
     errQuota: { it: 'Raggiunta la quota giornaliera di caricamenti YouTube: riprova domani.', en: 'Daily YouTube upload quota reached — try again tomorrow.' },
     errUploadResponse: { it: 'Caricamento finito, ma la risposta non è leggibile.', en: 'Upload finished but the response could not be read.' },
