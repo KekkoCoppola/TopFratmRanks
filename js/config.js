@@ -7,6 +7,6 @@
 // publishing — false shows publishing as "coming soon": the section and the
 // Publish button stay visible but can't be used. Set to true to turn it on.
 window.TRV_CONFIG = {
-  publishServer: '',
-  publishing: false
+  publishServer: 'https://topfratmranks.ytvroker.workers.dev',
+  publishing: true
 };
