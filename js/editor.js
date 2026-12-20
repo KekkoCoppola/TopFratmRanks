@@ -627,7 +627,8 @@
       setStatus(p.stage || '', false);
     }, opts).then(function (result) {
       setProgress(1);
-      finalStatus = { key: 'exportDone', params: { f: result.filename }, error: false };
+      var kept = opts && opts.download === false;
+      finalStatus = { key: kept ? 'exportReady' : 'exportDone', params: { f: result.filename }, error: false };
       setStatus(t(finalStatus.key, finalStatus.params), false);
       exporting = false;
       updateExportButton();

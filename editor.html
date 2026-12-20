@@ -19,7 +19,6 @@
   <link rel="stylesheet" href="css/style.css">
   <link rel="icon" href="assets/topfratmranks-logo.svg" type="image/svg+xml">
   <script src="js/i18n.js" defer></script>
-  <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
   <header class="ss-topbar">
@@ -238,40 +237,68 @@
           <svg class="ss-icon ss-section__chev" viewBox="0 0 12 12" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg>
         </summary>
         <div class="ss-section__body">
-          <div class="stack" id="publish-not-configured" style="display:none;">
-            <p class="ss-note" data-en="Publishing needs a one-time setup (free Google Client ID, ~15 min).">La pubblicazione richiede una configurazione una tantum (Client ID Google gratuito, ~15 min).</p>
-            <button class="ss-btn ss-btn--block" id="btn-setup-open" type="button" data-en="Set up YouTube publishing">Configura la pubblicazione su YouTube</button>
-          </div>
-          <div class="stack" id="publish-configured">
-            <div class="ss-row">
-              <span class="ss-row__label" data-en="YouTube Account">Account YouTube</span>
-              <div class="ss-account-slot" id="yt-account">
-                <button class="ss-btn ss-btn--sm yt-connect" id="btn-yt-connect" type="button" data-en="Connect YouTube">Collega YouTube</button>
-              </div>
+          <div class="stack" id="publish-settings">
+            <label class="ss-field">
+              <span class="ss-label" data-en="Publish key">Chiave di pubblicazione</span>
+              <input type="password" class="ss-input" id="pub-key" autocomplete="off" spellcheck="false"
+                     placeholder="Incolla la chiave del server" data-en-placeholder="Paste the server key">
+            </label>
+            <p class="ss-note" id="pub-status" role="status"></p>
+            <button class="ss-btn ss-btn--sm" id="btn-yt-connect" type="button" data-en="Connect YouTube">Collega YouTube</button>
+
+            <div class="ss-field">
+              <span class="ss-label" data-en="Publish to">Pubblica su</span>
+              <label class="field-row"><input type="checkbox" class="ss-switch" id="pub-to-youtube" checked><span>YouTube Shorts</span></label>
+              <label class="field-row"><input type="checkbox" class="ss-switch" id="pub-to-tiktok" checked><span>TikTok</span></label>
             </div>
-            <p class="ss-note ss-note--error" id="yt-error" role="alert" hidden></p>
-            <label class="ss-field">
-              <span class="ss-label" data-en="YouTube Title">Titolo YouTube</span>
-              <input type="text" class="ss-input" id="yt-title" maxlength="100"
-                     placeholder="Se vuoto usa il titolo della classifica" data-en-placeholder="Uses the ranking title if empty">
-              <span class="ss-hint" data-en="(empty = ranking title + #Shorts)">(vuoto = titolo della classifica + #Shorts)</span>
-            </label>
-            <label class="ss-field">
-              <span class="ss-label" data-en="Description">Descrizione</span>
-              <textarea class="ss-textarea" id="yt-desc" rows="2">#Shorts</textarea>
-            </label>
-            <label class="ss-field">
-              <span class="ss-label">Privacy</span>
-              <select class="ss-select" id="yt-privacy">
-                <option value="public" selected data-en="Public">Pubblico</option>
-                <option value="unlisted" data-en="Unlisted">Non in elenco</option>
-                <option value="private" data-en="Private">Privato</option>
-              </select>
-            </label>
-            <button class="ss-link" id="btn-setup-edit" type="button" data-en="Change Google Client ID">Cambia Client ID Google</button>
+
+            <div class="stack" id="yt-fields">
+              <span class="ss-label pub-sub">YouTube</span>
+              <label class="ss-field">
+                <span class="ss-label" data-en="Title">Titolo</span>
+                <input type="text" class="ss-input" id="yt-title" maxlength="100"
+                       placeholder="Se vuoto usa il titolo della classifica" data-en-placeholder="Uses the ranking title if empty">
+                <span class="ss-hint" data-en="(empty = ranking title + #Shorts)">(vuoto = titolo della classifica + #Shorts)</span>
+              </label>
+              <label class="ss-field">
+                <span class="ss-label" data-en="Description">Descrizione</span>
+                <textarea class="ss-textarea" id="yt-desc" rows="2">#Shorts</textarea>
+              </label>
+              <label class="ss-field">
+                <span class="ss-label">Privacy</span>
+                <select class="ss-select" id="yt-privacy">
+                  <option value="public" selected data-en="Public">Pubblico</option>
+                  <option value="unlisted" data-en="Unlisted">Non in elenco</option>
+                  <option value="private" data-en="Private">Privato</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="stack" id="tt-fields">
+              <span class="ss-label pub-sub">TikTok</span>
+              <label class="ss-field">
+                <span class="ss-label" data-en="Caption">Didascalia</span>
+                <textarea class="ss-textarea" id="tt-caption" rows="2" maxlength="2200"></textarea>
+                <span class="ss-hint" data-en="(empty = YouTube title)">(vuota = titolo YouTube)</span>
+              </label>
+              <label class="ss-field">
+                <span class="ss-label" data-en="Mode">Modalità</span>
+                <select class="ss-select" id="tt-mode">
+                  <option value="public" selected data-en="Public">Pubblico</option>
+                  <option value="draft" data-en="Draft (finish in the TikTok app)">Bozza (completa nell'app TikTok)</option>
+                </select>
+              </label>
+              <label class="field-row"><input type="checkbox" class="ss-switch" id="tt-comments" checked><span data-en="Allow comments">Consenti commenti</span></label>
+              <label class="field-row"><input type="checkbox" class="ss-switch" id="tt-duet" checked><span data-en="Allow Duet">Consenti Duetto</span></label>
+              <label class="field-row"><input type="checkbox" class="ss-switch" id="tt-stitch" checked><span data-en="Allow Stitch">Consenti Stitch</span></label>
+              <label class="ss-check-label">
+                <input type="checkbox" class="ss-check" id="tt-consent">
+                <span data-en="I agree to TikTok's Music Usage Confirmation and consent to publishing this video.">Accetto la Music Usage Confirmation di TikTok e acconsento alla pubblicazione di questo video.</span>
+              </label>
+            </div>
           </div>
           <div class="ss-row" id="youtube-soon" hidden><span class="ss-row__label">YouTube</span><span class="ss-badge" data-en="Coming soon">Presto</span></div>
-          <div class="ss-row"><span class="ss-row__label">TikTok</span><span class="ss-badge" data-en="Coming soon">Presto</span></div>
+          <div class="ss-row" id="tiktok-soon" hidden><span class="ss-row__label">TikTok</span><span class="ss-badge" data-en="Coming soon">Presto</span></div>
           <div class="ss-row"><span class="ss-row__label">Instagram</span><span class="ss-badge" data-en="Coming soon">Presto</span></div>
         </div>
       </details>
@@ -303,6 +330,10 @@
             </button>
             <span class="ss-badge" id="publish-soon" data-en="Coming soon" hidden>Presto</span>
           </div>
+          <div class="stack" id="publish-result-box">
+            <div class="stack" id="publish-result" role="status" aria-live="polite"></div>
+            <button class="ss-btn ss-btn--sm" id="btn-publish-retry" type="button" hidden data-en="Retry failed">Riprova i falliti</button>
+          </div>
         </div>
       </details>
     </aside>
@@ -314,156 +345,6 @@
     <img class="ss-only-dark" src="assets/scrollstudio-wordmark-light.svg" alt="ScrollStudio" width="796" height="404">
     <span>© 2026</span>
   </footer>
-
-  <!-- Publish modal -->
-  <div class="ss-overlay" id="publish-modal" style="display:none;">
-    <div class="ss-modal" role="dialog" aria-modal="true" aria-labelledby="ps-heading">
-      <button class="ss-icon-btn ss-icon-btn--bare ss-modal__close" id="publish-close" type="button"
-              aria-label="Chiudi" data-en-aria-label="Close" title="Chiudi" data-en-title="Close">
-        <svg class="ss-icon" viewBox="0 0 12 12" aria-hidden="true"><path d="m3 3 6 6M9 3 3 9"/></svg>
-      </button>
-
-      <!-- Step 1: summary -->
-      <div class="modal-step" id="publish-step-summary">
-        <h2 class="ss-modal__title" id="ps-heading" data-en="Publish to YouTube">Pubblica su YouTube</h2>
-        <div class="ss-modal__body">
-          <dl class="ss-summary">
-            <dt data-en="Title">Titolo</dt><dd id="ps-title">—</dd>
-            <dt>Privacy</dt><dd id="ps-privacy">—</dd>
-            <dt>File</dt><dd id="ps-file">—</dd>
-            <dt data-en="Channel">Canale</dt><dd id="ps-channel">—</dd>
-          </dl>
-          <p class="ss-note ss-note--error" id="ps-error" role="alert" hidden></p>
-        </div>
-        <div class="ss-modal__actions">
-          <button class="ss-btn" id="ps-cancel" type="button" data-en="Cancel">Annulla</button>
-          <button class="ss-btn ss-btn--primary" id="ps-connect" type="button" style="display:none;" data-en="Sign in with Google">Accedi con Google</button>
-          <button class="ss-btn ss-btn--primary" id="ps-continue" type="button">
-            <span data-en="Continue">Continua</span>
-            <svg class="ss-icon" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6h8M7 3l3 3-3 3"/></svg>
-          </button>
-        </div>
-      </div>
-
-      <!-- Step 2: final confirmation -->
-      <div class="modal-step" id="publish-step-confirm" style="display:none;">
-        <h2 class="ss-modal__title" id="pc-heading" data-en="Final confirmation">Conferma finale</h2>
-        <div class="ss-modal__body"><p id="pc-text">Il video verrà pubblicato…</p></div>
-        <div class="ss-modal__actions">
-          <button class="ss-btn" id="pc-back" type="button">
-            <svg class="ss-icon" viewBox="0 0 12 12" aria-hidden="true"><path d="M10 6H2M5 3 2 6l3 3"/></svg>
-            <span data-en="Back">Indietro</span>
-          </button>
-          <button class="ss-btn ss-btn--primary" id="pc-publish" type="button" data-en="Publish now">Pubblica ora</button>
-        </div>
-      </div>
-
-      <!-- Step 3: progress -->
-      <div class="modal-step" id="publish-step-progress" style="display:none;">
-        <h2 class="ss-modal__title" id="pp-heading" data-en="Uploading…">Caricamento…</h2>
-        <div class="ss-modal__body">
-          <div class="ss-progress">
-            <div class="ss-progress__track"><div class="ss-progress__fill" id="pp-fill"></div></div>
-          </div>
-          <p class="ss-hint" id="pp-status" role="status">Avvio…</p>
-        </div>
-      </div>
-
-      <!-- Step 4: result -->
-      <div class="modal-step" id="publish-step-result" style="display:none;">
-        <h2 class="ss-modal__title" id="pr-title">Fatto</h2>
-        <div class="ss-modal__body"><p id="pr-text"></p></div>
-        <div class="ss-modal__actions">
-          <button class="ss-btn" id="pr-close" type="button" data-en="Close">Chiudi</button>
-          <button class="ss-btn ss-btn--primary" id="pr-retry" type="button" style="display:none;" data-en="Retry">Riprova</button>
-          <a class="ss-btn ss-btn--primary" id="pr-link" href="#" target="_blank" rel="noopener" style="display:none;">
-            <span data-en="Open video">Apri il video</span>
-            <svg class="ss-icon" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 9 9 3M4.5 3H9v4.5"/></svg>
-          </a>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Publishing setup wizard -->
-  <div class="ss-overlay" id="setup-modal" style="display:none;">
-    <div class="ss-modal ss-modal--scroll" role="dialog" aria-modal="true" aria-labelledby="setup-heading">
-      <button class="ss-icon-btn ss-icon-btn--bare ss-modal__close" id="setup-close" type="button"
-              aria-label="Chiudi" data-en-aria-label="Close" title="Chiudi" data-en-title="Close">
-        <svg class="ss-icon" viewBox="0 0 12 12" aria-hidden="true"><path d="m3 3 6 6M9 3 3 9"/></svg>
-      </button>
-      <h2 class="ss-modal__title" id="setup-heading" data-en="YouTube publishing setup">Configurazione della pubblicazione su YouTube</h2>
-      <div class="ss-modal__body">
-        <p>
-          <span data-en="One-time, free, ~15 minutes. The Client ID is a">Una tantum, gratis, ~15 minuti. Il Client ID è un identificativo</span>
-          <b data-en="public">pubblico</b><span data-en=" identifier — no secret involved.">: nessun segreto in gioco.</span>
-        </p>
-        <p class="ss-note" id="setup-file-warning" style="display:none;"><span>
-          <span data-en="You opened the app from a local file (">Hai aperto l'app da un file locale (</span><code class="ss-code">file://</code><span data-en="). Google sign-in only works from a real web address — use the GitHub Pages site or a local server (">). L'accesso con Google funziona solo da un vero indirizzo web: usa il sito su GitHub Pages o un server locale (</span><code class="ss-code">serve.ps1</code>).
-        </span></p>
-
-        <ol class="ss-howto">
-          <li><p>
-            <span data-en="Open the">Apri la</span>
-            <a class="ss-link ss-link--inline" href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener">Google Cloud Console<svg class="ss-icon" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 9 9 3M4.5 3H9v4.5"/></svg></a>
-            <span data-en="and create a project (any name, e.g.">e crea un progetto (nome qualsiasi, es.</span>
-            <em>TopFratmRanks</em>).
-          </p></li>
-          <li><p>
-            <span data-en="Enable the">Attiva la</span>
-            <a class="ss-link ss-link--inline" href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener">YouTube Data API v3<svg class="ss-icon" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 9 9 3M4.5 3H9v4.5"/></svg></a>.
-          </p></li>
-          <li><p>
-            In
-            <a class="ss-link ss-link--inline" href="https://console.cloud.google.com/apis/credentials/consent" target="_blank" rel="noopener"><span data-en="OAuth consent screen">Schermata consenso OAuth</span><svg class="ss-icon" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 9 9 3M4.5 3H9v4.5"/></svg></a><span data-en=": choose">: scegli</span>
-            <b data-en="External">Esterno</b><span data-en=", fill the minimum fields, then under">, compila i campi minimi, poi in</span>
-            <b data-en="Test users">Utenti di test</b>
-            <span data-en="add the Google account(s) that will publish (your own email).">aggiungi gli account Google che pubblicheranno (la tua email).</span>
-          </p></li>
-          <li>
-            <p>
-              In
-              <a class="ss-link ss-link--inline" href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener"><span data-en="Credentials">Credenziali</span><svg class="ss-icon" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 9 9 3M4.5 3H9v4.5"/></svg></a>:
-              <em data-en="Create Credentials → OAuth client ID → Web application">Crea credenziali → ID client OAuth → Applicazione web</em>.
-              <span data-en="Under">In</span>
-              <b data-en="Authorized JavaScript origins">Origini JavaScript autorizzate</b>
-              <span data-en="add exactly:">aggiungi esattamente:</span>
-            </p>
-            <div class="setup-copy">
-              <code class="ss-code ss-code--block" id="setup-origin">…</code>
-              <button class="ss-icon-btn" id="setup-copy-origin" type="button"
-                      aria-label="Copia" data-en-aria-label="Copy" title="Copia" data-en-title="Copy">
-                <svg class="ss-icon copy-icon" viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 4.5h5v5h-5zM2.5 7.5v-5h5"/></svg>
-                <svg class="ss-icon check-icon" viewBox="0 0 12 12" aria-hidden="true" hidden><path d="m2.5 6.5 2.5 2.5 4.5-6"/></svg>
-              </button>
-            </div>
-          </li>
-          <li>
-            <p>
-              <span data-en="Copy the generated">Copia il</span>
-              <b>Client ID</b>
-              <span data-en="(ends in">generato (finisce con</span>
-              <code class="ss-code">.apps.googleusercontent.com</code><span data-en=") and paste it here:">) e incollalo qui:</span>
-            </p>
-            <input type="text" class="ss-input" id="setup-client-id"
-                   placeholder="1234567890-xxxxxxxx.apps.googleusercontent.com" autocomplete="off" spellcheck="false"
-                   aria-label="Client ID">
-            <p class="ss-note ss-note--error" id="setup-error" role="alert" style="display:none;"></p>
-          </li>
-        </ol>
-      </div>
-
-      <div class="ss-modal__actions">
-        <button class="ss-btn" id="setup-cancel" type="button" data-en="Cancel">Annulla</button>
-        <button class="ss-btn ss-btn--primary" id="setup-save" type="button" data-en="Save &amp; enable">Salva e attiva</button>
-      </div>
-      <p class="ss-hint setup-footnote">
-        <span data-en="Full guide with troubleshooting:">Guida completa con soluzione dei problemi:</span>
-        <code class="ss-code">docs/YOUTUBE_SETUP.md</code>
-        <span data-en="in the repository.">nel repository.</span>
-      </p>
-    </div>
-  </div>
 
   <!-- Hidden helpers -->
   <input type="color" id="hidden-color-picker" style="position:fixed;top:-100px;left:-100px;opacity:0;pointer-events:none;">
@@ -479,7 +360,10 @@
   <script src="js/renderer.js"></script>
   <script src="js/preview.js"></script>
   <script src="js/exporter.js"></script>
+  <script src="js/publish-api.js"></script>
   <script src="js/youtube.js"></script>
+  <script src="js/tiktok.js"></script>
+  <script src="js/publisher.js"></script>
   <script src="js/editor.js"></script>
   <script src="js/publish-ui.js"></script>
   <script src="js/terms.js"></script>

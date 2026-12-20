@@ -60,12 +60,9 @@ body > main {
 }
 
 .stack > .ss-link,
+.stack > .ss-btn--sm,
 .ss-section__body > .ss-btn:not(.ss-btn--block) {
   justify-self: start;
-}
-
-.ss-account-slot {
-  min-width: 0;
 }
 
 /* ---- Export: progress and status appear once a generation starts (.visible from JS) ---- */
@@ -73,20 +70,14 @@ body > main {
   display: none;
 }
 
-/* ---- Setup wizard: origin to copy + its copy button; footnote under the actions ---- */
-.setup-copy {
-  display: flex;
-  align-items: center;
-  gap: var(--s-2);
+/* ---- Publishing: platform group heading inside the section; result lines ---- */
+.pub-sub {
+  color: var(--ink-900);
+  margin-top: var(--s-2);
 }
 
-.setup-copy > .ss-code {
-  flex: 1;
-  min-width: 0;
-}
-
-.setup-footnote {
-  margin-top: var(--s-4);
+#publish-result:empty {
+  display: none;
 }
 
 

@@ -42,6 +42,7 @@
     generating: { it: 'Generazione…', en: 'Generating…' },
     errBusy: { it: 'È già in corso una generazione.', en: 'A generation is already in progress.' },
     exportDone: { it: 'Fatto! Scaricato {f}', en: 'Done! Downloaded {f}' },
+    exportReady: { it: 'Video pronto per la pubblicazione (non scaricato)', en: 'Video ready to publish (not downloaded)' },
     exportFailed: { it: 'Export non riuscito: {m}', en: 'Export failed: {m}' },
     preparing: { it: 'Preparazione…', en: 'Preparing…' },
 
@@ -49,47 +50,41 @@
     playPreview: { it: 'Riproduci anteprima', en: 'Play preview' },
     pause: { it: 'Metti in pausa', en: 'Pause' },
 
-    /* publishing */
-    connectYouTube: { it: 'Collega YouTube', en: 'Connect YouTube' },
-    connecting: { it: 'Collegamento…', en: 'Connecting…' },
-    disconnect: { it: 'Disconnetti', en: 'Disconnect' },
-    signInFailed: { it: 'Accesso a YouTube non riuscito: {m}', en: 'YouTube sign-in failed: {m}' },
-    copy: { it: 'Copia', en: 'Copy' },
-    copied: { it: 'Copiato', en: 'Copied' },
-    errClientId: {
-      it: 'Non sembra un Client ID: deve finire con ".apps.googleusercontent.com".',
-      en: 'That does not look like a Client ID — it must end with ".apps.googleusercontent.com".'
-    },
+    /* publishing (publish-ui.js) */
     publish: { it: 'Pubblica', en: 'Publish' },
-    publishTitleSetup: {
-      it: 'Prima configura la pubblicazione (sezione Pubblicazione nel pannello)',
-      en: 'Set up publishing first (Publishing section in the panel)'
-    },
-    publishTitleNoClip: { it: 'Prima carica almeno una clip', en: 'Load at least one clip first' },
+    publishing: { it: 'Pubblicazione…', en: 'Publishing…' },
     publishTitleSoon: { it: 'La pubblicazione non è ancora disponibile', en: 'Publishing is not available yet' },
-    publishTitleReady: { it: 'Pubblica su YouTube il video generato', en: 'Publish the generated video to YouTube' },
-    publishTitleGenerate: { it: 'Genera il video, poi lo pubblica su YouTube', en: 'Generates the video, then publishes it to YouTube' },
-    notConnected: { it: 'Non collegato', en: 'Not connected' },
-    yourChannel: { it: 'il tuo canale', en: 'your channel' },
-    confirmPublic: {
-      it: 'Il video sarà subito pubblico sul canale "{c}". Tutti potranno vederlo. Confermi?',
-      en: 'The video will be public immediately on the channel "{c}". Everyone will be able to see it. Are you sure?'
+    publishTitleSetup: {
+      it: 'Prima inserisci la chiave di pubblicazione (sezione Pubblicazione nel pannello)',
+      en: 'Enter the publish key first (Publishing section in the panel)'
     },
-    confirmUnlisted: {
-      it: 'Il video verrà caricato come non in elenco su "{c}": visibile solo a chi ha il link.',
-      en: 'The video will be uploaded as unlisted on "{c}" — visible only to people with the link.'
+    publishTitleNoTarget: { it: 'Scegli almeno una piattaforma', en: 'Choose at least one platform' },
+    publishTitleNoClip: { it: 'Prima carica almeno una clip', en: 'Load at least one clip first' },
+    publishTitleConsent: { it: 'Spunta il consenso TikTok nella sezione Pubblicazione', en: 'Tick the TikTok consent in the Publishing section' },
+    publishTitleBusy: { it: 'Attendi: generazione o pubblicazione in corso', en: 'Wait: generating or publishing' },
+    publishTitleGenerate: {
+      it: 'Genera il video (senza scaricarlo) e lo pubblica sulle piattaforme scelte',
+      en: 'Generates the video (no download) and publishes it to the chosen platforms'
     },
-    confirmPrivate: {
-      it: 'Il video verrà caricato come privato su "{c}": visibile solo a te.',
-      en: 'The video will be uploaded as private on "{c}" — visible only to you.'
+    connectYouTube: { it: 'Collega YouTube', en: 'Connect YouTube' },
+    reconnectYouTube: { it: 'Ricollega YouTube', en: 'Reconnect YouTube' },
+    ytConnectOpened: {
+      it: 'Completa il collegamento nella nuova scheda, poi torna qui.',
+      en: 'Finish connecting in the new tab, then come back here.'
     },
-    starting: { it: 'Avvio…', en: 'Starting…' },
-    published: { it: 'Pubblicato!', en: 'Published!' },
-    publishedText: {
-      it: 'Il tuo video è su YouTube. Può servire un minuto di elaborazione prima che compaia.',
-      en: 'Your video is on YouTube. Processing may take a minute before it appears.'
+    pubStatusNoServer: {
+      it: 'Server di pubblicazione non impostato (publishServer in js/config.js).',
+      en: 'Publish server not set (publishServer in js/config.js).'
     },
-    uploadFailed: { it: 'Caricamento non riuscito', en: 'Upload failed' },
+    pubStatusNoKey: { it: 'Inserisci la chiave di pubblicazione.', en: 'Enter the publish key.' },
+    pubStatusChecking: { it: 'Controllo del server…', en: 'Checking the server…' },
+    pubStatusLine: { it: 'YouTube: {y} · TikTok: {k}', en: 'YouTube: {y} · TikTok: {k}' },
+    connected: { it: 'collegato', en: 'connected' },
+    notConnected: { it: 'non collegato', en: 'not connected' },
+    notConfigured: { it: 'non configurato', en: 'not set up' },
+    statusWaiting: { it: '{p}: in attesa', en: '{p}: waiting' },
+    statusFailedTarget: { it: '{p}: non riuscito. {m}', en: '{p}: failed. {m}' },
+    openLink: { it: 'apri', en: 'open' },
 
     /* state.js */
     errNoVideoTrack: { it: 'Questo file non ha una traccia video leggibile.', en: 'This file has no readable video track.' },
