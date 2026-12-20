@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Worker tests</title>
+</head>
+<body>
+  <pre id="out"></pre>
+  <script type="module">
+    import { run, report } from './harness.js';
+    try {
+      await import('./worker.test.js');
+      await run();
+    } catch (e) {
+      report('RESULT: FAIL (load) ' + (e && e.message ? e.message : e));
+    }
+  </script>
+</body>
+</html>

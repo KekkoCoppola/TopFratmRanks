@@ -1,0 +1,16 @@
+# Publish Worker for TopFratmRanks. Deployed by Cloudflare Workers Builds from this
+# folder (no local Node needed). Setup: docs/PUBLISHING_SETUP.md
+#
+# Secrets (Cloudflare dashboard, never here): PUBLISH_KEY, GOOGLE_CLIENT_SECRET, ZERNIO_API_KEY
+# Variables set in the dashboard (kept by keep_vars): GOOGLE_CLIENT_ID, ZERNIO_TIKTOK_ACCOUNT_ID
+name = "trv-publish"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+keep_vars = true
+
+[[kv_namespaces]]
+binding = "TRV_KV"
+id = "REPLACE_WITH_KV_NAMESPACE_ID"
+
+[vars]
+ALLOWED_ORIGINS = "https://kekkocoppola.github.io,http://localhost:8123"
