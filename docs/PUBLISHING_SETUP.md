@@ -28,14 +28,16 @@ per account; Cloudflare 100.000 richieste al giorno.
    repository. Root directory: `worker`. Il comando di deploy predefinito (`npx wrangler deploy`) va bene.
    Ogni push sul branch scelto rimette online il Worker.
 4. Annota l'indirizzo del Worker, tipo `https://topfratmranks.<tuo-account>.workers.dev`.
-5. **Chiave di pubblicazione**: generala in PowerShell (32 byte casuali):
+5. **Chiave di pubblicazione**: generala in PowerShell (32 byte casuali, solo lettere e numeri). Il comando la
+   copia negli appunti senza mostrarla:
 
    ```powershell
-   $b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); [Convert]::ToBase64String($b)
+   $b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); -join ($b | ForEach-Object { $_.ToString('x2') }) | Set-Clipboard
    ```
 
    Conservala in un gestore di password. Non metterla nel repository, nel sito o nei prompt.
-6. Worker → Settings → Variables and Secrets:
+6. Worker → Settings → **Variables and Secrets** (non la pagina dentro Build: quelle valgono solo durante il build,
+   il server non le vede e ogni chiave risulta errata):
    - **Secret** `PUBLISH_KEY` = la chiave del punto 5;
    - **Secret** `GOOGLE_CLIENT_SECRET` e **variabile** `GOOGLE_CLIENT_ID` (dal punto 2.5);
    - **Secret** `ZERNIO_API_KEY` e **variabile** `ZERNIO_TIKTOK_ACCOUNT_ID` (dal punto 3).
