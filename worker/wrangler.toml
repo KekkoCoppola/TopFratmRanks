@@ -10,7 +10,7 @@ keep_vars = true
 
 [[kv_namespaces]]
 binding = "TRV_KV"
-id = "REPLACE_WITH_KV_NAMESPACE_ID"
+id = "2880b704ea574cd582279e4e9e9b9673"
 
 [vars]
 ALLOWED_ORIGINS = "https://kekkocoppola.github.io,http://localhost:8123"
