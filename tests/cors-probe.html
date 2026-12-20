@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <title>CORS probe — Zernio upload</title>
+  <style>
+    body { font: 15px/1.5 system-ui, sans-serif; max-width: 720px; margin: 40px auto; padding: 0 16px; }
+    textarea { width: 100%; min-height: 120px; font: 12px/1.4 monospace; }
+    #out { font: 14px/1.4 monospace; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <h1>Prova caricamento dal browser (CORS)</h1>
+  <p>Incolla l'URL stampato da <code>zernio-spike.ps1 -CorsProbe</code> e premi Prova.
+     La pagina carica 1 KB come farebbe il sito con il video.</p>
+  <textarea id="url" placeholder="https://..."></textarea>
+  <p><button id="go" type="button">Prova</button></p>
+  <p id="out" role="status"></p>
+  <script>
+    document.getElementById('go').addEventListener('click', function () {
+      var out = document.getElementById('out');
+      var url = document.getElementById('url').value.trim();
+      if (!/^https:\/\//.test(url)) { out.textContent = 'Incolla prima un URL https.'; return; }
+      out.textContent = 'Caricamento…';
+      fetch(url, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'video/mp4' },
+        body: new Blob([new Uint8Array(1024)], { type: 'video/mp4' })
+      }).then(function (r) {
+        out.textContent = (r.ok ? 'CORS OK ' : 'CORS OK, ma HTTP non riuscito ') + r.status + ' (origine ' + location.origin + ')';
+      }).catch(function (e) {
+        out.textContent = 'CORS BLOCKED ' + (e && e.message ? e.message : e);
+      });
+    });
+  </script>
+</body>
+</html>
