@@ -1,18 +1,13 @@
 // TopFratmRanks publish Worker: keeps the secrets, talks to Google and Zernio.
 // Every route except the OAuth callback needs the X-Publish-Key header.
-import { HttpError, json, errorJson, corsHeaders, isAllowedOrigin } from './http.js';
+import { HttpError, ok, errorJson, corsHeaders, isAllowedOrigin } from './http.js';
 import { checkKey } from './auth.js';
-
-export const KV_YT_REFRESH = 'yt_refresh_token';
-
-export function ok(ctx, body) {
-  return json(200, body, ctx.origin, ctx.env);
-}
+import { youtubeRoutes, youtubeStatus } from './youtube.js';
 
 async function status(ctx) {
-  const { env } = ctx;
+  const { env, deps } = ctx;
   return ok(ctx, {
-    youtube: { connected: !!(await env.TRV_KV.get(KV_YT_REFRESH)), channelTitle: null },
+    youtube: await youtubeStatus(env, deps),
     tiktok: { configured: !!(env.ZERNIO_API_KEY && env.ZERNIO_TIKTOK_ACCOUNT_ID), username: null }
   });
 }
@@ -20,7 +15,7 @@ async function status(ctx) {
 // { method, path | pattern (RegExp with named groups), needsKey, handler(ctx) -> Response }
 export const routes = [
   { method: 'GET', path: '/status', needsKey: true, handler: status }
-];
+].concat(youtubeRoutes);
 
 function matchRoute(route, method, pathname) {
   if (route.method !== method) return null;

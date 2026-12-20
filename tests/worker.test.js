@@ -128,3 +128,94 @@ test('error body never echoes secrets', async () => {
   }
   assert(/upstream_error/.test(r1), 'keeps the error code: ' + r1);
 });
+
+/* ---------------- Task 3: YouTube connect, callback, token ---------------- */
+
+const YT_SCOPES = 'https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly';
+const YT_AUTH = 'https://accounts.google.com/o/oauth2/v2/auth';
+const YT_TOKEN = 'https://oauth2.googleapis.com/token';
+const YT_CHANNELS = 'https://www.googleapis.com/youtube/v3/channels';
+
+function ytEnv(kv) {
+  return makeEnv({ GOOGLE_CLIENT_ID: 'cid.apps.googleusercontent.com', GOOGLE_CLIENT_SECRET: 'gs-secret', TRV_KV: fakeKV(kv) });
+}
+
+function form(init) {
+  return new URLSearchParams(String(init.body));
+}
+
+test('connect returns google url', async () => {
+  const env = ytEnv();
+  const { status, body } = await call(req('POST', '/youtube/connect', { key: KEY }), env);
+  assertEqual(status, 200);
+  const u = new URL(body.authUrl);
+  assertEqual(u.origin + u.pathname, YT_AUTH);
+  assertEqual(u.searchParams.get('access_type'), 'offline');
+  assertEqual(u.searchParams.get('prompt'), 'consent');
+  assertEqual(u.searchParams.get('response_type'), 'code');
+  assertEqual(u.searchParams.get('scope'), YT_SCOPES);
+  assertEqual(u.searchParams.get('client_id'), 'cid.apps.googleusercontent.com');
+  assertEqual(u.searchParams.get('redirect_uri'), WORKER + '/youtube/callback');
+  const state = u.searchParams.get('state');
+  assert(/^[0-9a-f]{64}$/.test(state), 'state is 32 random bytes in hex: ' + state);
+  assert(env.TRV_KV.map.has('oauth_state:' + state), 'state stored in KV');
+  assertEqual(JSON.parse(env.TRV_KV.map.get('__opts:oauth_state:' + state)).expirationTtl, 600);
+});
+
+test('callback with unknown state', async () => {
+  const f = fakeFetch([]);
+  const { status, res } = await call(req('GET', '/youtube/callback?code=c1&state=bogus', { origin: null }), ytEnv(), f);
+  assertEqual(status, 400);
+  assert(/text\/html/.test(res.headers.get('Content-Type')), 'html page');
+  assertEqual(f.calls.length, 0, 'no call to Google');
+});
+
+test('callback stores refresh token', async () => {
+  const env = ytEnv({ 'oauth_state:abc': '1' });
+  const f = fakeFetch([[(u) => u === YT_TOKEN, () => jsonResponse(200, { refresh_token: 'rt-secret-xyz', access_token: 'at-1', expires_in: 3599 })]]);
+  const { status, text } = await call(req('GET', '/youtube/callback?code=c1&state=abc', { origin: null }), env, f);
+  assertEqual(status, 200);
+  assertEqual(env.TRV_KV.map.get('yt_refresh_token'), 'rt-secret-xyz');
+  assert(!env.TRV_KV.map.has('oauth_state:abc'), 'state deleted');
+  assert(text.indexOf('rt-secret-xyz') < 0, 'refresh token not in the page');
+  const p = form(f.calls[0].init);
+  assertEqual(p.get('grant_type'), 'authorization_code');
+  assertEqual(p.get('code'), 'c1');
+  assertEqual(p.get('client_secret'), 'gs-secret');
+  assertEqual(p.get('redirect_uri'), WORKER + '/youtube/callback');
+});
+
+test('token without connection', async () => {
+  const { status, body } = await call(req('POST', '/youtube/token', { key: KEY }), ytEnv());
+  assertEqual(status, 409);
+  assertEqual(body.error, 'youtube_not_connected');
+});
+
+test('token refresh', async () => {
+  const f = fakeFetch([[(u) => u === YT_TOKEN, () => jsonResponse(200, { access_token: 'at-1', expires_in: 3599 })]]);
+  const { status, body } = await call(req('POST', '/youtube/token', { key: KEY }), ytEnv({ yt_refresh_token: 'rt-1' }), f);
+  assertEqual(status, 200);
+  assertEqual(body, { accessToken: 'at-1', expiresIn: 3599 });
+  const p = form(f.calls[0].init);
+  assertEqual(p.get('grant_type'), 'refresh_token');
+  assertEqual(p.get('refresh_token'), 'rt-1');
+});
+
+test('token invalid_grant', async () => {
+  const env = ytEnv({ yt_refresh_token: 'rt-1' });
+  const f = fakeFetch([[(u) => u === YT_TOKEN, () => jsonResponse(400, { error: 'invalid_grant' })]]);
+  const { status, body } = await call(req('POST', '/youtube/token', { key: KEY }), env, f);
+  assertEqual(status, 409);
+  assertEqual(body.error, 'youtube_reauth');
+  assert(!env.TRV_KV.map.has('yt_refresh_token'), 'stale token deleted');
+});
+
+test('status shows channel title', async () => {
+  const f = fakeFetch([
+    [(u) => u === YT_TOKEN, () => jsonResponse(200, { access_token: 'at-1', expires_in: 3599 })],
+    [(u) => u.indexOf(YT_CHANNELS) === 0, () => jsonResponse(200, { items: [{ snippet: { title: 'Canale Test' } }] })]
+  ]);
+  const { status, body } = await call(req('GET', '/status', { key: KEY }), ytEnv({ yt_refresh_token: 'rt-1' }), f);
+  assertEqual(status, 200);
+  assertEqual(body.youtube, { connected: true, channelTitle: 'Canale Test' });
+});

@@ -36,6 +36,11 @@ export function json(status, body, origin, env) {
   });
 }
 
+// 200 JSON for a route handler context ({ origin, env }).
+export function ok(ctx, body) {
+  return json(200, body, ctx.origin, ctx.env);
+}
+
 // Removes any secret value that an upstream message might echo back.
 function redact(text, env) {
   let out = String(text || '');
