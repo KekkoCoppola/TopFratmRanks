@@ -106,7 +106,7 @@
     return octx.startRendering();
   }
 
-  async function exportMp4(tl, onProgress) {
+  async function exportMp4(tl, onProgress, opts) {
     var videoCfg = await pickVideoConfig();
     if (!videoCfg) throw new Error(TRV.t('errNoH264'));
 
@@ -223,7 +223,7 @@
     var blob = new Blob([muxer.target.buffer], { type: 'video/mp4' });
     var filename = slugify(TRV.state.title.text) + '.mp4';
     TRV.lastExport = { blob: blob, filename: filename };
-    download(blob, filename);
+    if (opts.download !== false) download(blob, filename);
     TRV.emitChange(); // lets the Publish button light up
     return { filename: filename };
   }
@@ -243,7 +243,7 @@
     return null;
   }
 
-  function exportRealtime(tl, onProgress) {
+  function exportRealtime(tl, onProgress, opts) {
     return new Promise(function (resolve, reject) {
       var mime = pickRecorderMime();
       if (!mime) { reject(new Error(TRV.t('errNoRecorder'))); return; }
@@ -281,7 +281,7 @@
         var blob = new Blob(parts, { type: mime.split(';')[0] });
         var filename = slugify(TRV.state.title.text) + ext;
         TRV.lastExport = { blob: blob, filename: filename };
-        download(blob, filename);
+        if (opts.download !== false) download(blob, filename);
         TRV.emitChange(); // lets the Publish button light up
         resolve({ filename: filename });
       };
@@ -328,20 +328,23 @@
 
   /* ================= public API ================= */
 
-  TRV.exportVideo = async function (onProgress) {
+  // exportVideo(onProgress, { download }) — download defaults to true; Publish passes
+  // false so the video only lands in TRV.lastExport and is never saved to disk.
+  TRV.exportVideo = async function (onProgress, opts) {
     onProgress = onProgress || function () {};
+    opts = opts || {};
     var tl = TRV.preview.getTimeline();
     if (!tl.segs.length) throw new Error(TRV.t('errLoadClipFirst'));
 
     var canWebCodecs = typeof VideoEncoder !== 'undefined' && typeof Mp4Muxer !== 'undefined';
     if (canWebCodecs) {
       try {
-        return await exportMp4(tl, onProgress);
+        return await exportMp4(tl, onProgress, opts);
       } catch (e) {
         console.warn('WebCodecs export failed, falling back to realtime recording:', e);
         onProgress({ stage: TRV.t('fastUnavailable'), pct: 0 });
       }
     }
-    return exportRealtime(tl, onProgress);
+    return exportRealtime(tl, onProgress, opts);
   };
 })();

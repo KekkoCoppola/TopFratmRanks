@@ -1,115 +1,19 @@
-// YouTube publishing module — everything Google-side, isolated.
-// OAuth via Google Identity Services (token model, browser-only, no secret),
-// channel lookup via YouTube Data API v3, upload via resumable protocol with
-// XHR progress (multipart fallback). Requires TRV_CONFIG.googleClientId.
+// YouTube upload — Google side. The publish server (TRV.publishApi) keeps the
+// refresh token and hands out short access tokens; the browser uploads straight
+// to Google with the resumable protocol and XHR progress (multipart fallback).
+// Load after publish-api.js.
 (function () {
   'use strict';
 
-  var SCOPES = 'https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly';
-
-  var CID_KEY = 'trv_google_client_id';
-
   var accessToken = null;
   var expiresAt = 0;          // ms epoch
-  var tokenClient = null;
-  var tokenClientId = null;   // client id the tokenClient was built with
-  var channel = null;         // { title, thumb }
-  var pendingAuth = null;     // { resolve, reject } for the in-flight token request
 
-  // Client ID set from the in-app setup wizard (localStorage) wins over config.js.
-  function getClientId() {
-    var stored = '';
-    try { stored = localStorage.getItem(CID_KEY) || ''; } catch (e) {}
-    return stored || (window.TRV_CONFIG && TRV_CONFIG.googleClientId) || '';
-  }
-
-  function setClientId(id) {
-    try { localStorage.setItem(CID_KEY, id || ''); } catch (e) {}
-    disconnect(); // old tokens belong to the old client
-    tokenClient = null;
-    tokenClientId = null;
-  }
-
-  function isConfigured() {
-    return !!getClientId();
-  }
-
-  function isConnected() {
-    return !!accessToken && Date.now() < expiresAt - 60000;
-  }
-
-  function getChannel() { return channel; }
-
-  // Wait for the GIS script (loaded async in <head>) to be available.
-  function waitForGis() {
-    return new Promise(function (resolve, reject) {
-      var waited = 0;
-      (function check() {
-        if (window.google && google.accounts && google.accounts.oauth2) return resolve();
-        waited += 200;
-        if (waited >= 10000) return reject(new Error(TRV.t('errGisLoad')));
-        setTimeout(check, 200);
-      })();
-    });
-  }
-
-  function getTokenClient() {
-    var cid = getClientId();
-    if (tokenClient && tokenClientId !== cid) {
-      // Client ID changed via the setup wizard — rebuild against the new one.
-      tokenClient = null;
-    }
-    if (!tokenClient) {
-      tokenClientId = cid;
-      tokenClient = google.accounts.oauth2.initTokenClient({
-        client_id: cid,
-        scope: SCOPES,
-        callback: function (resp) {
-          var p = pendingAuth;
-          pendingAuth = null;
-          if (!p) return;
-          if (resp && resp.access_token) {
-            accessToken = resp.access_token;
-            expiresAt = Date.now() + (resp.expires_in ? resp.expires_in * 1000 : 3300000);
-            p.resolve();
-          } else {
-            p.reject(new Error((resp && resp.error_description) || TRV.t('errSignIn')));
-          }
-        },
-        error_callback: function (err) {
-          var p = pendingAuth;
-          pendingAuth = null;
-          if (p) p.reject(new Error(err && err.message ? err.message : TRV.t('errSignInCancelled')));
-        }
-      });
-    }
-    return tokenClient;
-  }
-
-  // Request an access token. interactive=true forces the consent popup;
-  // false attempts a silent grant (works if the user already consented).
-  function requestToken(interactive) {
-    if (!isConfigured()) return Promise.reject(new Error(TRV.t('errNotConfigured')));
-    return waitForGis().then(function () {
-      return new Promise(function (resolve, reject) {
-        if (pendingAuth) return reject(new Error(TRV.t('errSignInBusy')));
-        pendingAuth = { resolve: resolve, reject: reject };
-        try {
-          getTokenClient().requestAccessToken({ prompt: interactive ? 'consent' : '' });
-        } catch (e) {
-          pendingAuth = null;
-          reject(e);
-        }
-      });
-    });
-  }
-
-  function apiGet(url) {
-    return fetch(url, { headers: { Authorization: 'Bearer ' + accessToken } }).then(function (r) {
-      if (!r.ok) return r.json().catch(function () { return {}; }).then(function (j) {
-        throw httpError(r.status, j);
-      });
-      return r.json();
+  // Fresh token from the server, reused while it has over a minute left.
+  function ensureToken(force) {
+    if (!force && accessToken && Date.now() < expiresAt - 60000) return Promise.resolve();
+    return TRV.publishApi.youtubeToken().then(function (t) {
+      accessToken = t.accessToken;
+      expiresAt = Date.now() + (t.expiresIn ? t.expiresIn * 1000 : 3300000);
     });
   }
 
@@ -124,38 +28,6 @@
       e.quota = true;
     }
     return e;
-  }
-
-  function fetchChannel() {
-    return apiGet('https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true').then(function (j) {
-      var item = j.items && j.items[0];
-      if (!item) throw new Error(TRV.t('errNoChannel'));
-      channel = {
-        title: item.snippet.title,
-        thumb: item.snippet.thumbnails && item.snippet.thumbnails.default ? item.snippet.thumbnails.default.url : null
-      };
-      return channel;
-    });
-  }
-
-  // connect(interactive) -> Promise<channel>
-  function connect(interactive) {
-    return requestToken(!!interactive).then(fetchChannel);
-  }
-
-  function disconnect() {
-    if (accessToken && window.google && google.accounts && google.accounts.oauth2) {
-      try { google.accounts.oauth2.revoke(accessToken, function () {}); } catch (e) {}
-    }
-    accessToken = null;
-    expiresAt = 0;
-    channel = null;
-  }
-
-  // Make sure we hold a fresh token; silently refresh if needed.
-  function ensureToken() {
-    if (isConnected()) return Promise.resolve();
-    return requestToken(false);
   }
 
   /* ---------------- upload ---------------- */
@@ -261,28 +133,19 @@
   }
 
   // upload(blob, meta, onProgress) -> Promise<{videoId, url}>
-  // Retries once with a silent re-login on 401.
+  // On 401 asks the server for a new token and retries once.
   function upload(blob, meta, onProgress) {
     onProgress = onProgress || function () {};
-    return ensureToken().then(function () {
+    return ensureToken(false).then(function () {
       return doUpload(blob, meta, onProgress).catch(function (err) {
         if (err && err.status === 401) {
           onProgress({ stage: TRV.t('sessionExpired'), pct: 0 });
-          return requestToken(false).then(function () { return doUpload(blob, meta, onProgress); });
+          return ensureToken(true).then(function () { return doUpload(blob, meta, onProgress); });
         }
         throw err;
       });
     });
   }
 
-  TRV.youtube = {
-    isConfigured: isConfigured,
-    isConnected: isConnected,
-    getClientId: getClientId,
-    setClientId: setClientId,
-    getChannel: getChannel,
-    connect: connect,
-    disconnect: disconnect,
-    upload: upload
-  };
+  TRV.youtube = { upload: upload };
 })();

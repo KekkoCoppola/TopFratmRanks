@@ -611,7 +611,8 @@
 
   // Shared by the Generate button and the Publish button (which generates first
   // if there's no video yet). Rejects if a generation is already running.
-  function runGenerate() {
+  // opts.download false (Publish): keep the video in memory, don't save it.
+  function runGenerate(opts) {
     if (exporting) return Promise.reject(new Error(t('errBusy')));
     exporting = true;
     finalStatus = null;
@@ -624,7 +625,7 @@
     return TRV.exportVideo(function (p) {
       setProgress(p.pct || 0);
       setStatus(p.stage || '', false);
-    }).then(function (result) {
+    }, opts).then(function (result) {
       setProgress(1);
       finalStatus = { key: 'exportDone', params: { f: result.filename }, error: false };
       setStatus(t(finalStatus.key, finalStatus.params), false);

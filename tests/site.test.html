@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <title>Site tests</title>
+</head>
+<body>
+  <pre id="out"></pre>
+  <!-- Same order as editor.html, minus the UI files -->
+  <script src="../js/config.js"></script>
+  <script src="../js/state.js"></script>
+  <script src="../js/strings.js"></script>
+  <script src="../js/publish-api.js"></script>
+  <script src="../js/youtube.js"></script>
+  <script src="../js/tiktok.js"></script>
+  <script src="../js/publisher.js"></script>
+  <script type="module">
+    import { run, report } from './harness.js';
+    try {
+      await import('./site.test.js');
+      await run();
+    } catch (e) {
+      report('RESULT: FAIL (load) ' + (e && e.message ? e.message : e));
+    }
+  </script>
+</body>
+</html>

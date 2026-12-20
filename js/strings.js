@@ -119,24 +119,27 @@
     errLoadClipFirst: { it: 'Prima carica almeno una clip.', en: 'Load at least one clip first.' },
     fastUnavailable: { it: 'Export rapido non disponibile: registro in tempo reale…', en: 'Fast export unavailable — recording in realtime instead…' },
 
-    /* youtube.js */
-    errGisLoad: {
-      it: 'Lo script di accesso Google non si è caricato. Controlla la connessione o l\'ad blocker.',
-      en: 'Google sign-in script failed to load. Check your connection or ad blocker.'
+    /* publish-api.js */
+    errBadKey: { it: 'Chiave di pubblicazione errata.', en: 'Wrong publish key.' },
+    errUnreachable: {
+      it: 'Server di pubblicazione non raggiungibile o dominio non autorizzato (aggiungi questo indirizzo ad ALLOWED_ORIGINS del Worker).',
+      en: 'Publish server unreachable or domain not allowed (add this address to the Worker\'s ALLOWED_ORIGINS).'
     },
-    errSignIn: { it: 'Accesso con Google non riuscito.', en: 'Google sign-in failed.' },
-    errSignInCancelled: { it: 'Accesso con Google annullato.', en: 'Google sign-in was cancelled.' },
-    errNotConfigured: { it: 'La pubblicazione non è configurata (manca il Client ID Google).', en: 'Publishing is not configured (missing Google Client ID).' },
-    errSignInBusy: { it: 'È già in corso un altro accesso.', en: 'Another sign-in is already in progress.' },
+    errYouTubeNotConnected: { it: 'YouTube non è collegato: usa "Collega YouTube".', en: 'YouTube is not connected: use "Connect YouTube".' },
+    errYouTubeReauth: { it: 'L\'accesso a YouTube è scaduto o revocato: ricollega YouTube.', en: 'YouTube access expired or was revoked: reconnect YouTube.' },
+    errTikTokNotConfigured: { it: 'TikTok non è configurato sul server.', en: 'TikTok is not set up on the server.' },
+    errUpstream: { it: 'Il servizio ha rifiutato la richiesta: {m}', en: 'The service refused the request: {m}' },
+    errTooLarge: { it: 'Video troppo grande per l\'invio.', en: 'Video too large to send.' },
+
+    /* youtube.js */
     errQuota: { it: 'Raggiunta la quota giornaliera di caricamenti YouTube: riprova domani.', en: 'Daily YouTube upload quota reached — try again tomorrow.' },
-    errNoChannel: { it: 'Nessun canale YouTube su questo account Google.', en: 'No YouTube channel found on this Google account.' },
     errUploadResponse: { it: 'Caricamento finito, ma la risposta non è leggibile.', en: 'Upload finished but the response could not be read.' },
     errNetwork: { it: 'Errore di rete durante il caricamento.', en: 'Network error during upload.' },
     startingUpload: { it: 'Avvio del caricamento…', en: 'Starting upload…' },
     uploading: { it: 'Caricamento…', en: 'Uploading…' },
     uploadingPct: { it: 'Caricamento… {p}%', en: 'Uploading… {p}%' },
     errNoVideoId: { it: 'YouTube non ha restituito l\'ID del video.', en: 'YouTube did not return a video id.' },
-    sessionExpired: { it: 'Sessione scaduta: nuovo accesso…', en: 'Session expired — signing in again…' }
+    sessionExpired: { it: 'Accesso scaduto: chiedo un nuovo accesso al server…', en: 'Access expired — asking the server for a new one…' }
   };
 
   // i18n.js sends its first "ss:lang" (saved English) before it defines window.ssLang,
