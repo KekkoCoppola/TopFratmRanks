@@ -37,12 +37,12 @@ This application is designed with **Privacy by Design** principles, ensuring tha
     *   Only the target TikTok URL is sent to the resolver API. No personal or browser data is shared.
     *   Once resolved, the raw video file is downloaded directly to your browser's local memory (`Blob`).
     *   Please note that `tikwm.com` is an independent third-party service. Use it at your own discretion.
-*   **YouTube Integration & Google Sign-In**:
-    *   If you configure a `googleClientId` (see configuration below) to enable direct publishing, Google's Identity Services OAuth 2.0 SDK is used.
-    *   Your Google access token is stored **strictly in-memory** (in temporary JavaScript state). It is never saved to cookies, localStorage, or sent to any third-party server.
-    *   The application calls the YouTube Data API directly from your browser to retrieve channel info and perform the upload.
+*   **One-shot publishing (optional, off by default)**:
+    *   Publishing goes through **your own** publish server (a free Cloudflare Worker in `worker/`), which keeps every secret. The site only knows its address; your browser keeps the publish key in `localStorage`.
+    *   **YouTube**: the server keeps the YouTube refresh token and gives the browser short-lived access tokens; the video is uploaded from your browser straight to Google.
+    *   **TikTok**: the video is uploaded to [Zernio](https://zernio.com), an independent third-party posting service, which publishes it to your TikTok account. Use it at your own discretion.
 *   **Browser Storage**:
-    *   For your convenience, some metadata settings (such as default YouTube upload titles and descriptions) may be stored locally in your browser's `localStorage`. No private credentials or video files are ever saved in persistent local storage.
+    *   For your convenience, some settings (such as default YouTube titles, TikTok captions and the publish key) are stored locally in your browser's `localStorage`. Video files are never saved in persistent local storage.
 
 ---
 
@@ -69,7 +69,7 @@ This application is designed with **Privacy by Design** principles, ensuring tha
     *   **Playback Order**: Rearrange items to control the reveal sequence.
 4.  **Preview**: Click **▶ Preview** to review the audio-video timeline on the interactive screen.
 5.  **Export**: Click **🚀 Generate Video Ranking** to render and download your finalized MP4/WebM.
-6.  *(Optional)* **Publish**: If Google Client ID is configured, connect your Google account and upload directly to YouTube as a draft, unlisted, or public video.
+6.  *(Optional)* **Publish**: once your publish server is set up, one click generates the video (no download) and publishes it to YouTube Shorts and TikTok.
 
 ---
 
@@ -79,9 +79,5 @@ This application is designed with **Privacy by Design** principles, ensuring tha
 *   **Libraries Used (Vendored in `js/vendor/`)**:
     *   [mp4-muxer](https://github.com/Vanilagy/mp4-muxer): Muxes raw video and audio streams directly into standard H.264/AAC MP4 files inside the browser.
 *   **Browser Compatibility**: Requires a modern browser with `WebCodecs` support (Chrome, Edge, Opera, or chromium-based browsers). If missing, the app falls back to `MediaRecorder` generating WebM videos.
-*   **YouTube Publishing Setup**:
-    1.  Create a project on the [Google Cloud Console](https://console.cloud.google.com/).
-    2.  Enable the **YouTube Data API v3**.
-    3.  Create an **OAuth 2.0 Web Client ID** and set your authorized JavaScript origins (e.g., `http://localhost:8000` or `https://yourdomain.com`).
-    4.  Copy the client ID and paste it in `js/config.js` (`googleClientId: 'YOUR_CLIENT_ID'`).
-    5.  You can run a local development server by executing `serve.ps1` in PowerShell.
+*   **Publishing Setup**: see [docs/PUBLISHING_SETUP.md](docs/PUBLISHING_SETUP.md) (Cloudflare Worker, Google Cloud, Zernio, then `publishServer` in `js/config.js`).
+*   **Local server and tests**: run `serve.ps1` in PowerShell (port 8123), then `tests\run-tests.ps1 worker` and `tests\run-tests.ps1 site`.
