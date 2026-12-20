@@ -3,10 +3,12 @@
 #
 # Secrets (Cloudflare dashboard, never here): PUBLISH_KEY, GOOGLE_CLIENT_SECRET, ZERNIO_API_KEY
 # Variables set in the dashboard (kept by keep_vars): GOOGLE_CLIENT_ID, ZERNIO_TIKTOK_ACCOUNT_ID
-name = "trv-publish"
+# Must match the Worker name in the Cloudflare dashboard, or Workers Builds fails.
+name = "topfratmranks"
 main = "src/index.js"
 compatibility_date = "2026-12-01"
 keep_vars = true
+workers_dev = true
 
 [[kv_namespaces]]
 binding = "TRV_KV"

@@ -1,7 +1,7 @@
 // TopRankVids configuration.
 //
 // publishServer — address of your publish server (the Cloudflare Worker in worker/),
-// e.g. 'https://trv-publish.<account>.workers.dev'. It is public: every secret stays
+// e.g. 'https://topfratmranks.<account>.workers.dev'. It is public: every secret stays
 // on the server. Setup guide: docs/PUBLISHING_SETUP.md
 //
 // publishing — false shows publishing as "coming soon": the section and the

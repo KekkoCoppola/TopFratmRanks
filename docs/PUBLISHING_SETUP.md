@@ -27,7 +27,7 @@ per account; Cloudflare 100.000 richieste al giorno.
 3. **Worker dal repository**: Workers & Pages → Create → Import a repository → collega GitHub e scegli questo
    repository. Root directory: `worker`. Il comando di deploy predefinito (`npx wrangler deploy`) va bene.
    Ogni push sul branch scelto rimette online il Worker.
-4. Annota l'indirizzo del Worker, tipo `https://trv-publish.<tuo-account>.workers.dev`.
+4. Annota l'indirizzo del Worker, tipo `https://topfratmranks.<tuo-account>.workers.dev`.
 5. **Chiave di pubblicazione**: generala in PowerShell (32 byte casuali):
 
    ```powershell
@@ -51,7 +51,7 @@ per account; Cloudflare 100.000 richieste al giorno.
    (Avanzate → Vai a ...). Se la lasci in **Testing**, l'accesso scade dopo 7 giorni.
 4. Data Access: aggiungi gli scope `youtube.upload` e `youtube.readonly`.
 5. Clients → Create client → **Web application**. Authorized redirect URIs:
-   `https://trv-publish.<tuo-account>.workers.dev/youtube/callback`. Copia Client ID e Client secret nel Worker
+   `https://topfratmranks.<tuo-account>.workers.dev/youtube/callback`. Copia Client ID e Client secret nel Worker
    (punto 1.6).
 
 ## 3. Zernio (TikTok)
@@ -70,7 +70,7 @@ per te con la sua app approvata.
 
 ## 4. Il sito
 
-1. In `js/config.js`: `publishServer: 'https://trv-publish.<tuo-account>.workers.dev'` e `publishing: true`.
+1. In `js/config.js`: `publishServer: 'https://topfratmranks.<tuo-account>.workers.dev'` e `publishing: true`.
    Commit e push: GitHub Pages pubblica la modifica.
 2. Apri l'editor → sezione **Pubblicazione** → incolla la chiave. La riga di stato mostra canale YouTube e
    account TikTok.
