@@ -219,3 +219,91 @@ test('status shows channel title', async () => {
   assertEqual(status, 200);
   assertEqual(body.youtube, { connected: true, channelTitle: 'Canale Test' });
 });
+
+/* ---------------- Task 4: TikTok through Zernio ---------------- */
+
+const Z = 'https://zernio.com/api/v1';
+
+function ttEnv(extra) {
+  return makeEnv(Object.assign({ ZERNIO_API_KEY: 'zk-1', ZERNIO_TIKTOK_ACCOUNT_ID: 'acc-1' }, extra || {}));
+}
+
+const POST_INPUT = { mediaUrl: 'https://media.example/v.mp4', caption: 'Top 5 #shorts', draft: false, allowComment: true, allowDuet: true, allowStitch: true };
+
+function zPost(status, entry) {
+  return () => jsonResponse(status, { message: 'ok', post: { _id: 'p1', status: 'published', platforms: [Object.assign({ platform: 'tiktok' }, entry)] } });
+}
+
+test('presign forwards to zernio', async () => {
+  const f = fakeFetch([[(u) => u === Z + '/media/presign', () => jsonResponse(200, { uploadUrl: 'https://up.example/x', publicUrl: 'https://pub.example/x', key: 'x', expiresIn: 3600 })]]);
+  const { status, body } = await call(req('POST', '/tiktok/presign', { key: KEY, body: { filename: 'v.mp4', contentType: 'video/mp4', size: 1000 } }), ttEnv(), f);
+  assertEqual(status, 200);
+  assertEqual(body, { uploadUrl: 'https://up.example/x', publicUrl: 'https://pub.example/x' });
+  assertEqual(f.calls[0].init.method, 'POST');
+  assertEqual(f.calls[0].init.headers.Authorization, 'Bearer zk-1');
+  assertEqual(JSON.parse(f.calls[0].init.body), { filename: 'v.mp4', contentType: 'video/mp4', size: 1000 });
+});
+
+test('presign rejects bad input', async () => {
+  const f = fakeFetch([]);
+  const a = await call(req('POST', '/tiktok/presign', { key: KEY, body: { filename: 'v.png', contentType: 'image/png', size: 10 } }), ttEnv(), f);
+  const b = await call(req('POST', '/tiktok/presign', { key: KEY, body: { filename: 'v.mp4', contentType: 'video/mp4', size: 0 } }), ttEnv(), f);
+  assertEqual([a.status, a.body.error, b.status, b.body.error], [400, 'bad_request', 400, 'bad_request']);
+  assertEqual(f.calls.length, 0, 'no call to Zernio');
+});
+
+test('post body shape', async () => {
+  const f = fakeFetch([[(u) => u === Z + '/posts', zPost(201, { status: 'published', platformPostUrl: 'https://www.tiktok.com/@x/video/1' })]]);
+  await call(req('POST', '/tiktok/posts', { key: KEY, body: POST_INPUT }), ttEnv(), f);
+  assertEqual(JSON.parse(f.calls[0].init.body), {
+    content: 'Top 5 #shorts',
+    mediaItems: [{ url: 'https://media.example/v.mp4', type: 'video' }],
+    platforms: [{ platform: 'tiktok', accountId: 'acc-1' }],
+    publishNow: true,
+    tiktokSettings: {
+      privacy_level: 'PUBLIC_TO_EVERYONE',
+      allow_comment: true,
+      allow_duet: true,
+      allow_stitch: true,
+      content_preview_confirmed: true,
+      express_consent_given: true,
+      commercialContentType: 'none',
+      draft: false
+    }
+  });
+});
+
+test('post returns tiktok entry', async () => {
+  const f = fakeFetch([[(u) => u === Z + '/posts', zPost(201, { status: 'published', platformPostUrl: 'https://www.tiktok.com/@x/video/1' })]]);
+  const { status, body } = await call(req('POST', '/tiktok/posts', { key: KEY, body: POST_INPUT }), ttEnv(), f);
+  assertEqual(status, 200);
+  assertEqual(body, { postId: 'p1', status: 'published', url: 'https://www.tiktok.com/@x/video/1' });
+});
+
+test('post partial failure', async () => {
+  const f = fakeFetch([[(u) => u === Z + '/posts', zPost(207, { status: 'failed', errorMessage: 'Video too short' })]]);
+  const { status, body } = await call(req('POST', '/tiktok/posts', { key: KEY, body: POST_INPUT }), ttEnv(), f);
+  assertEqual(status, 502);
+  assertEqual(body, { error: 'upstream_error', message: 'Video too short' });
+});
+
+test('get post pending', async () => {
+  const f = fakeFetch([[(u) => u === Z + '/posts/p1', () => jsonResponse(200, { post: { _id: 'p1', status: 'publishing', platforms: [{ platform: 'tiktok', status: 'uploading' }] } })]]);
+  const { status, body } = await call(req('GET', '/tiktok/posts/p1', { key: KEY }), ttEnv(), f);
+  assertEqual(status, 200);
+  assertEqual(body, { status: 'uploading', url: null, error: null });
+});
+
+test('tiktok not configured', async () => {
+  const f = fakeFetch([]);
+  const { status, body } = await call(req('POST', '/tiktok/presign', { key: KEY, body: { filename: 'v.mp4', contentType: 'video/mp4', size: 1000 } }), makeEnv(), f);
+  assertEqual(status, 409);
+  assertEqual(body.error, 'tiktok_not_configured');
+  assertEqual(f.calls.length, 0);
+});
+
+test('status shows tiktok username', async () => {
+  const f = fakeFetch([[(u) => u === Z + '/accounts', () => jsonResponse(200, { accounts: [{ _id: 'other', platform: 'youtube', username: 'no' }, { _id: 'acc-1', platform: 'tiktok', username: 'tierix5' }] })]]);
+  const { body } = await call(req('GET', '/status', { key: KEY }), ttEnv(), f);
+  assertEqual(body.tiktok, { configured: true, username: 'tierix5' });
+});

@@ -3,19 +3,21 @@
 import { HttpError, ok, errorJson, corsHeaders, isAllowedOrigin } from './http.js';
 import { checkKey } from './auth.js';
 import { youtubeRoutes, youtubeStatus } from './youtube.js';
+import { tiktokRoutes, tiktokUsername } from './zernio.js';
 
 async function status(ctx) {
   const { env, deps } = ctx;
+  const [youtube, username] = await Promise.all([youtubeStatus(env, deps), tiktokUsername(env, deps)]);
   return ok(ctx, {
-    youtube: await youtubeStatus(env, deps),
-    tiktok: { configured: !!(env.ZERNIO_API_KEY && env.ZERNIO_TIKTOK_ACCOUNT_ID), username: null }
+    youtube,
+    tiktok: { configured: !!(env.ZERNIO_API_KEY && env.ZERNIO_TIKTOK_ACCOUNT_ID), username }
   });
 }
 
 // { method, path | pattern (RegExp with named groups), needsKey, handler(ctx) -> Response }
 export const routes = [
   { method: 'GET', path: '/status', needsKey: true, handler: status }
-].concat(youtubeRoutes);
+].concat(youtubeRoutes, tiktokRoutes);
 
 function matchRoute(route, method, pathname) {
   if (route.method !== method) return null;
